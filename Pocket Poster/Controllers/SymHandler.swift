@@ -8,6 +8,9 @@
 import Foundation
 
 class SymHandler {
+    private static let worseQueryAppGroup = "group.com.lemin.Pocket-Poster"
+    private static var sandboxExtensionHandle: Int64?
+
     // MARK: URL Getter Operations
     static func getDocumentsDirectory() -> URL {
         let paths = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)
@@ -39,9 +42,22 @@ class SymHandler {
         // returns the url of the symlink
         let symURL = getSymlinkURL()
         cleanup()
+
+        if ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27 {
+            let handle = worse_query(path, worseQueryAppGroup, false, false)
+            guard handle >= 0 else {
+                throw SymHandlerError.sandboxAccessFailed(path: path, status: handle)
+            }
+            sandboxExtensionHandle = handle
+        }
         
         // create the symlink to the hashed app folder
-        try FileManager.default.createSymbolicLink(at: symURL, withDestinationURL: URL(fileURLWithPath: path, isDirectory: true))
+        do {
+            try FileManager.default.createSymbolicLink(at: symURL, withDestinationURL: URL(fileURLWithPath: path, isDirectory: true))
+        } catch {
+            cleanup()
+            throw error
+        }
         
         return symURL
     }
@@ -69,5 +85,21 @@ class SymHandler {
         let symURL = getSymlinkURL()
         // remove existing symlink
         try? FileManager.default.removeItem(at: symURL)
+
+        if let handle = sandboxExtensionHandle {
+            worse_query_release(handle)
+            sandboxExtensionHandle = nil
+        }
+    }
+}
+
+private enum SymHandlerError: LocalizedError {
+    case sandboxAccessFailed(path: String, status: Int64)
+
+    var errorDescription: String? {
+        switch self {
+        case .sandboxAccessFailed(let path, let status):
+            return "Could not authorize access to \(path) with worse_query (status \(status)). Verify the app-group entitlement is available to this app."
+        }
     }
 }
