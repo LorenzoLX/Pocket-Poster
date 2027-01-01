@@ -17,6 +17,8 @@
 ## Getting Started
 Since there is no way to read files currently, you will need a computer to get the App Hash/UUID.
 
+iOS 27 support requires a build signed with the `group.com.lemin.Pocket-Poster` App Group entitlement. Configure the signing profile to authorize this group; the `ipabuild.sh` output is unsigned, so its installer/signing tool must apply the entitlement. Without it, protected-container access will fail.
+
 Download [Nugget][NuggetGitHub] on your computer and plug in your phone.
 <br>Then, navigate to the `Settings` page and click the `Pocket Poster Helper` button. 
 <br>Inside Pocket Poster, click the `Detect` button inside of settings.
